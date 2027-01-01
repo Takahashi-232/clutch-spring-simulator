@@ -304,8 +304,8 @@ function calc(I){
   const c=nom.c, all=[low,nom,up].filter(Boolean);
   if(!(c>=4&&c<=22)) warn.push(`ばね指数 c=${f(c,1)} が推奨範囲（4～22）外です。`);
   if(all.some(o=>o.okS===false||o.okL===false)) warn.push("コイル部の応力が許容引張強度の80%を超える条件があります。");
-  if(all.some(o=>o.lifeL?.r==="NG"||o.lifeS?.r==="NG")) warn.push("腕の曲げ部の応力が引張強さを超える条件があります（NG）。");
-  else if(all.some(o=>o.lifeL?.g==="ng")) warn.push("腕の曲げ部の寿命が2万回未満の条件があります。");
+  // 締り側の腕部がNGになるのは通常なので、警告は緩み側だけに出す
+  if(all.some(o=>o.lifeS?.g==="ng")) warn.push("腕の曲げ部（緩み側）の寿命が2万回未満、またはNGの条件があります。");
   return {err,warn,I,E,d,D,Di,dd,N,X,nom,low,up,sB,Tat,c,tolD,angle:(I.Nj-N)*360,h:d*I.Nj};
 }
 
