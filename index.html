@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>クラッチばね計算シミュレーター</title>
+<style>
+:root{--accent:#518222;--bg:#F4F8F2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#0b0b0b;font:14px/1.5 system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif}
+header{padding:14px 20px;background:var(--accent);color:#fff;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between}
+h1{font-size:19px;margin:0}header small{opacity:.8}
+main{display:grid;grid-template-columns:360px minmax(0,1fr);gap:14px;padding:14px;max-width:1360px;margin:auto}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:#fcfcfb;border:1px solid #dddcd6;border-radius:8px;padding:14px;min-width:0}
+h2{font-size:14px;margin:0 0 10px;border-left:4px solid var(--accent);padding-left:8px}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px}
+@media(max-width:480px){.two{grid-template-columns:minmax(0,1fr)}}
+.f{display:grid;grid-template-columns:1fr 130px;gap:8px;align-items:center;margin:5px 0}
+.f label small{display:block;color:#666;font-size:11px;line-height:1.3}
+input,select{width:100%;font:inherit;padding:4px 6px;border:1px solid #a9c294;border-radius:4px;background:#fff}
+fieldset{border:0;padding:0;margin:0}
+.sub{font-weight:600;margin:12px 0 4px;color:#44433f}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td,th{border-bottom:1px solid #e6e5df;padding:4px 6px;text-align:left;vertical-align:top}
+td.v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{background:#fcfcfb;border:1px solid #dddcd6;border-radius:8px;padding:10px 12px}
+.tile>span{display:block;font-size:12px;color:#555}.tile b{font-size:22px}.tile em{display:block;font-style:normal;font-size:12px;color:#555}
+.ok{color:#0057d9}.ng{color:#b02525}
+#msg div{padding:8px 12px;border-radius:6px;margin-bottom:8px;border:1px solid}
+#msg .e{background:#fdecec;border-color:#e3a1a1}#msg .w{background:#fff6dd;border-color:#e6c56a}
+svg{display:block;width:100%;height:auto;touch-action:pan-y}
+svg text{font-size:11px;fill:#52514e}
+.ctl{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.ctl input[type=range]{flex:1;min-width:160px;background:none;border:0}
+button{font:inherit;padding:5px 14px;border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:4px;cursor:pointer}
+.live{font-variant-numeric:tabular-nums;font-weight:600;margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin-top:4px}
+.legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
+.tip{font-size:12px;color:#44433f;min-height:3em;margin-top:4px}
+input,select,input[type=range]{accent-color:var(--accent)}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sub{color:var(--accent);border-bottom:1px solid #cfdcc3}
+figure{margin:8px 0 10px}
+main{grid-template-columns:660px minmax(0,1fr);max-width:1500px}
+@media(max-width:1180px){main{grid-template-columns:minmax(0,1fr);max-width:760px}}
+.colhead,.grp{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px}
+.colhead{grid-template-columns:170px 120px minmax(0,1fr);gap:0 10px;background:var(--accent);color:#fff;font-weight:600;font-size:12px;padding:4px 8px;border-radius:4px}
+.colhead span:nth-child(2),.colhead span:nth-child(3){text-align:center}
+h3{font-size:14px;color:var(--accent);margin:14px 0 6px;padding-bottom:3px;border-bottom:2px solid #cfdcc3}
+.grp{align-items:start}
+.rows .f{grid-template-columns:170px 120px;gap:10px;min-height:40px;margin:0;border-bottom:1px solid #e6ece0}
+.figs{min-width:0;background:#fff;border:1px solid #cfdcc3;border-radius:6px;padding:6px}
+.figs figure{margin:0 0 6px}.figs svg{max-width:360px;margin:auto}.figs svg text{font-size:12px;fill:#222}
+g.hl line,g.hl polyline,g.hl circle{stroke:#e8590c}g.hl path{fill:#e8590c}g.hl text{fill:#c4461a;font-weight:700}
+#spring,#chart,#fat{max-width:540px;margin:auto}
+.note{font-size:12px;font-weight:600;margin:8px 0}
+@media(max-width:600px){.colhead{display:none}.grp{grid-template-columns:minmax(0,1fr)}.figs{order:-1}.rows .f{grid-template-columns:minmax(0,1fr) 130px}}
+.rn{display:block;font-size:11px;color:#666}
+#src.offline{background:#fff6dd;color:#5a4300;opacity:1;padding:3px 8px;border-radius:4px;font-weight:600}
+.btns{display:flex;justify-content:flex-end;margin-top:10px}
+/* ===== スマホ表示（PCの画面には適用されない） ===== */
+.mnav{display:none}
+@media (max-width:600px), (pointer:coarse) and (max-height:500px){
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  header{padding:10px 12px}h1{font-size:17px}
+  main{padding:8px;gap:8px}.col{gap:8px}.card{padding:10px;scroll-margin-top:8px}
+  input,select{font-size:16px;min-height:40px}          /* 16px未満だとiPhoneが自動拡大する */
+  button{min-height:44px}.ctl input[type=range]{min-height:44px;min-width:180px}
+  .figs svg{max-width:310px}
+  #spring text,#chart text,#fat text{font-size:15px}
+  #form,#spring,#chart,#res{scroll-margin-top:12px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile b{font-size:20px}
+  td.v{white-space:normal}#res td:first-child,#spec td:first-child{width:56%}
+  .btns button{width:100%}
+  #msg:has(.e){position:fixed;left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:11;max-height:35vh;overflow:auto}
+  .mnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:10;background:#518222;padding-bottom:env(safe-area-inset-bottom)}
+  .mnav a{color:#fff;text-align:center;text-decoration:none;font-weight:600;padding:14px 0;border-left:1px solid #ffffff40}
+}
+#spring,#chart,#fat{max-width:540px}
+.f[hidden]{display:none}
+.amber{color:#8a5300}
+.rows .f{grid-template-columns:140px 150px}
+@media(max-width:600px){.rows .f{grid-template-columns:minmax(0,1fr) 160px}}
+.btns{display:flex;justify-content:flex-end;margin-top:0}
+#cases{width:100%;border-collapse:collapse;table-layout:fixed}
+#cases th,#cases td{border-bottom:1px solid #e4e3dd;padding:5px 4px;text-align:right;vertical-align:top;overflow-wrap:anywhere}
+#cases th{background:#eaf3e0}
+#cases th:first-child,#cases td:first-child{text-align:left;width:34%}
+.ctl select{width:auto}
+@media(max-width:600px){#cases{font-size:12.5px}}
+/* ===== スマホ表示（PCの画面には適用されない） ===== */
+.mnav{display:none}
+@media (max-width:600px), (pointer:coarse) and (max-height:500px){
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+  header{padding:10px 12px}h1{font-size:17px}
+  main{padding:8px;gap:8px}.col{gap:8px}.card{padding:10px;scroll-margin-top:8px}
+  input,select{font-size:16px;min-height:40px}          /* 16px未満だとiPhoneが自動拡大する */
+  button{min-height:44px}.ctl input[type=range]{min-height:44px;min-width:180px}
+  .figs svg{max-width:310px}
+  #spring text,#chart text,#fat text{font-size:15px}
+  #form,#spring,#chart,#res{scroll-margin-top:12px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile b{font-size:20px}
+  td.v{white-space:normal}#res td:first-child,#spec td:first-child{width:56%}
+  .btns button{width:100%}
+  #msg:has(.e){position:fixed;left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:11;max-height:35vh;overflow:auto}
+  .mnav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:10;background:#518222;padding-bottom:env(safe-area-inset-bottom)}
+  .mnav a{color:#fff;text-align:center;text-decoration:none;font-weight:600;padding:14px 0;border-left:1px solid #ffffff40}
+}
+#tiles{grid-template-columns:repeat(6,minmax(0,1fr))}
+#tiles>.tile{grid-column:span 2}
+#tiles>.tile:nth-child(n+4){grid-column:span 3}
+@media (max-width:600px),(pointer:coarse) and (max-height:500px){#tiles{grid-template-columns:repeat(2,minmax(0,1fr))}#tiles>.tile:nth-child(n){grid-column:span 1}#tiles>.tile:last-child{grid-column:span 2}}
+</style>
+<style id="tech-art-access-style">
+html:not(.tech-art-allowed) body > :not(#tech-art-access-notice){display:none!important}
+#tech-art-access-notice{max-width:620px;margin:8vh auto;padding:30px 22px;background:#fff;border:1px solid #cfdcc3;border-radius:8px;text-align:center;font:16px/1.7 system-ui,sans-serif;color:#172616}
+#tech-art-access-notice h2{font-size:23px;margin:0 0 14px;border:0;padding:0;color:#172616}
+#tech-art-access-notice p{margin:0 0 22px}
+#tech-art-access-notice a{display:inline-block;padding:12px 20px;border-radius:5px;background:#518222;color:#fff;text-decoration:none;font-weight:700}
+html.tech-art-allowed #tech-art-access-notice{display:none!important}
+</style>
+<script id="tech-art-access-check">
+(function(){if(new URLSearchParams(location.search).get('from')==='tech-art')document.documentElement.classList.add('tech-art-allowed')})();
+</script>
+</head>
+<body>
+<div id="tech-art-access-notice" role="region" aria-label="ご利用案内"><h2>Tech-Art Labからご利用ください</h2><p>クラッチばね計算シミュレーターはTech-Art Labの紹介ページからお開きください。</p><a href="https://tech-art.tech/tool/">Tech-Art Labのツール一覧へ</a></div>
+
+<nav class="mnav" aria-label="画面内の移動"><a href="#form">入力</a><a href="#spring">動作</a><a href="#chart">グラフ</a><a href="#res">結果</a></nav>
+<header><h1>クラッチばね計算シミュレーター</h1><small id="src">読み込み中…</small></header>
+<main>
+<section class="col"><div class="card"><h2>入力</h2><form id="form" onsubmit="return false">
+<div class="colhead"><span>項目</span><span>入力</span><span>図</span></div>
+<h3>① 材料と軸</h3>
+<div class="grp"><div class="rows">
+<div class="f"><label>材質</label><select id="mat"></select></div>
+<div class="f"><label>線径 d (mm)</label><select id="d"></select></div>
+<div class="f"><label>軸径 Ds (mm)</label><input id="Ds" type="number" step="any" value="10"></div>
+<div class="f"><label>軸径公差 ＋側 (mm)</label><input id="DsP" type="number" step="any" value="0.05"></div>
+<div class="f"><label>軸径公差 −側 (mm)<small>正の値で入力</small></label><input id="DsM" type="number" step="any" value="0.05"></div>
+<div class="f"><label>摩擦係数 μ</label><input id="mu" type="number" step="any" value="0.2"></div>
+</div><div class="figs" id="g1"></div></div>
+<h3>② コイル</h3>
+<div class="grp"><div class="rows">
+<div class="f"><label>自由状態の巻数 Nj (巻)</label><input id="Nj" type="number" step="any" value="3"></div>
+<div class="f"><label>入力の種類<small>どちらかを指定</small></label><select id="mode"><option value="D">バネ自由状態内径</option><option value="T">緩みトルク TS</option></select></div>
+<div class="f" id="rDi"><label>自由状態内径 Di (mm)<small>軸径より小さく</small></label><input id="Di" type="number" step="any" value="9.8"></div>
+<div class="f" id="rTS"><label>緩みトルク TS</label><input id="TS" type="number" step="any" value="2.253"></div>
+<div class="f" id="rU"><label>トルクの単位</label><select id="unit"><option value="N·mm">N·mm</option><option value="gf·cm">gf·cm</option><option value="kgf·cm">kgf·cm</option></select></div>
+<div class="f"><label>内径公差 ＋側 (mm)</label><input id="DiP" type="number" step="any" value="0.1"></div>
+<div class="f"><label>内径公差 −側 (mm)<small>正の値で入力</small></label><input id="DiM" type="number" step="any" value="0.1"></div>
+<div class="f"><label>巻方向<small>任意</small></label><select id="dir"><option value="右">右 (CW)</option><option value="左">左 (CCW)</option><option value="">—</option></select></div>
+</div><div class="figs" id="g2"></div></div>
+<h3>③ 腕部</h3>
+<div class="grp"><div class="rows">
+<div class="f"><label>中心からの腕の長さ L (mm)</label><input id="L" type="number" step="any" value="8"></div>
+<div class="f"><label>曲げ内側R (mm)</label><input id="R" type="number" step="any" value="5"></div>
+</div><div class="figs" id="g3"></div></div>
+</form></div></section>
+
+<section class="col">
+<div id="msg" aria-live="polite"></div>
+<div id="out" class="col">
+<div class="tiles" id="tiles"></div>
+<div class="card"><h2>動作シミュレーション</h2><svg id="spring" viewBox="0 0 480 320" role="img" aria-label="クラッチばねの取付けと回転の動作図"></svg>
+<div class="ctl"><button id="play" type="button">▶ 再生</button><select id="rot" aria-label="軸の回転方向"><option value="L">締り方向（伝達）</option><option value="S">緩み方向（空転）</option></select><input id="pos" type="range" min="0" max="1000" value="300" aria-label="動作位置"></div>
+<div class="live" id="live"></div><div class="tip">左端から30%までが軸への取付け、その先が軸の回転です。しまりしろは誇張して描いています。</div></div>
+<div class="card"><h2>トルク（下限・基準・上限）</h2><svg id="chart" viewBox="0 0 480 360" role="img" aria-label="締りトルクと緩みトルク"></svg></div>
+<div class="card" id="fatCard"><h2>腕部の寿命判定（曲げ部）</h2><svg id="fat" viewBox="0 0 480 270" role="img" aria-label="曲げ部応力と寿命の限界値"></svg><div class="tip">下限応力係数を0とした場合の判定です。縦線より左なら、その繰返し回数に耐える目安です。</div></div>
+<div class="card"><h2>計算結果（基準値）</h2><table id="res"></table></div>
+<div class="card"><h2>下限・基準・上限</h2><table id="cases"></table><div class="tip">下限：軸径・線径が最小で内径が最大。上限：軸径・線径が最大で内径が最小。</div></div>
+<div class="card"><h2>クラッチばね要目表</h2><table id="spec"></table><div class="btns"><button type="button" id="save">計算結果を保存（PDF）</button></div></div>
+</div>
+</section>
+</main>
+<script>
+"use strict";
+/* ===== 材料データ =====
+   起動時にGitHubの materials/spring_material_db.py を読み込む（コードは実行せず、表の部分だけを解析）。
+   読み込めない場合はエクセルから内蔵した値を使う。寿命判定の係数はGitHubにないためエクセル値。 */
+const EXCEL_DATA = {"materials":{"SWP-A":{"E":206000,"tolGroup":"SWP-A"},"SWP-B":{"E":206000,"tolGroup":"SWP-B"},"SW-B":{"E":206000,"tolGroup":"SW-B"},"SW-C":{"E":206000,"tolGroup":"SW-C"},"SUS-WPA":{"E":186000,"tolGroup":"SUS-WPA"},"SUS-WPB":{"E":186000,"tolGroup":"SUS-WPB"}},"wireDiameters":[0.1,0.12,0.14,0.16,0.18,0.2,0.23,0.26,0.29,0.32,0.35,0.4,0.45,0.5,0.55,0.6,0.65,0.7,0.8,0.9,1.0,1.2,1.4,1.6,1.8,2.0,2.3,2.6,2.9,3.2,3.5,4.0,4.5,5.0,5.5],"wireTolerance":{"0.1":{"SWP-A":"±0.004","SWP-B":"±0.004","SW-B":"±0.006","SW-C":"±0.006","SUS-WPA":"±0.005","SUS-WPB":"±0.005"},"0.12":{"SWP-A":"±0.004","SWP-B":"±0.004","SW-B":"±0.008","SW-C":"±0.008","SUS-WPA":"±0.005","SUS-WPB":"±0.005"},"0.14":{"SWP-A":"±0.004","SWP-B":"±0.004","SW-B":"±0.008","SW-C":"±0.008","SUS-WPA":"±0.005","SUS-WPB":"±0.005"},"0.16":{"SWP-A":"±0.004","SWP-B":"±0.004","SW-B":"±0.008","SW-C":"±0.008","SUS-WPA":"±0.005","SUS-WPB":"±0.005"},"0.18":{"SWP-A":"±0.004","SWP-B":"±0.004","SW-B":"±0.008","SW-C":"±0.008","SUS-WPA":"±0.005","SUS-WPB":"±0.005"},"0.2":{"SWP-A":"±0.004","SWP-B":"±0.004","SW-B":"±0.008","SW-C":"±0.008","SUS-WPA":"±0.005","SUS-WPB":"±0.005"},"0.23":{"SWP-A":"±0.008","SWP-B":"±0.008","SW-B":"±0.015","SW-C":"±0.015","SUS-WPA":"±0.008","SUS-WPB":"±0.008"},"0.26":{"SWP-A":"±0.008","SWP-B":"±0.008","SW-B":"±0.015","SW-C":"±0.015","SUS-WPA":"±0.008","SUS-WPB":"±0.008"},"0.29":{"SWP-A":"±0.008","SWP-B":"±0.008","SW-B":"±0.015","SW-C":"±0.015","SUS-WPA":"±0.008","SUS-WPB":"±0.008"},"0.32":{"SWP-A":"±0.008","SWP-B":"±0.008","SW-B":"±0.015","SW-C":"±0.015","SUS-WPA":"±0.008","SUS-WPB":"±0.008"},"0.35":{"SWP-A":"±0.008","SWP-B":"±0.008","SW-B":"±0.015","SW-C":"±0.015","SUS-WPA":"±0.008","SUS-WPB":"±0.008"},"0.4":{"SWP-A":"±0.008","SWP-B":"±0.008","SW-B":"±0.015","SW-C":"±0.015","SUS-WPA":"±0.008","SUS-WPB":"±0.008"},"0.45":{"SWP-A":"±0.008","SWP-B":"±0.008","SW-B":"±0.015","SW-C":"±0.015","SUS-WPA":"±0.01","SUS-WPB":"±0.01"},"0.5":{"SWP-A":"±0.008","SWP-B":"±0.008","SW-B":"±0.015","SW-C":"±0.015","SUS-WPA":"±0.01","SUS-WPB":"±0.01"},"0.55":{"SWP-A":"±0.01","SWP-B":"±0.01","SW-B":"±0.02","SW-C":"±0.02","SUS-WPA":"±0.01","SUS-WPB":"±0.01"},"0.6":{"SWP-A":"±0.01","SWP-B":"±0.01","SW-B":"±0.02","SW-C":"±0.02","SUS-WPA":"±0.01","SUS-WPB":"±0.01"},"0.65":{"SWP-A":"±0.01","SWP-B":"±0.01","SW-B":"±0.02","SW-C":"±0.02","SUS-WPA":"±0.01","SUS-WPB":"±0.01"},"0.7":{"SWP-A":"±0.01","SWP-B":"±0.01","SW-B":"±0.02","SW-C":"±0.02","SUS-WPA":"±0.01","SUS-WPB":"±0.01"},"0.8":{"SWP-A":"±0.01","SWP-B":"±0.01","SW-B":"±0.02","SW-C":"±0.02","SUS-WPA":"±0.01","SUS-WPB":"±0.01"},"0.9":{"SWP-A":"±0.01","SWP-B":"±0.01","SW-B":"±0.02","SW-C":"±0.02","SUS-WPA":"±0.015","SUS-WPB":"±0.015"},"1":{"SWP-A":"±0.01","SWP-B":"±0.01","SW-B":"±0.02","SW-C":"±0.02","SUS-WPA":"±0.015","SUS-WPB":"±0.015"},"1.2":{"SWP-A":"±0.015","SWP-B":"±0.015","SW-B":"±0.03","SW-C":"±0.03","SUS-WPA":"±0.015","SUS-WPB":"±0.015"},"1.4":{"SWP-A":"±0.015","SWP-B":"±0.015","SW-B":"±0.03","SW-C":"±0.03","SUS-WPA":"±0.015","SUS-WPB":"±0.015"},"1.6":{"SWP-A":"±0.015","SWP-B":"±0.015","SW-B":"±0.03","SW-C":"±0.03","SUS-WPA":"±0.015","SUS-WPB":"±0.015"},"1.8":{"SWP-A":"±0.015","SWP-B":"±0.015","SW-B":"±0.03","SW-C":"±0.03","SUS-WPA":"±0.02","SUS-WPB":"±0.02"},"2":{"SWP-A":"±0.015","SWP-B":"±0.015","SW-B":"±0.03","SW-C":"±0.03","SUS-WPA":"±0.02","SUS-WPB":"±0.02"},"2.3":{"SWP-A":"±0.02","SWP-B":"±0.02","SW-B":"±0.04","SW-C":"±0.04","SUS-WPA":"±0.02","SUS-WPB":"±0.02"},"2.6":{"SWP-A":"±0.02","SWP-B":"±0.02","SW-B":"±0.04","SW-C":"±0.04","SUS-WPA":"±0.02","SUS-WPB":"±0.02"},"2.9":{"SWP-A":"±0.02","SWP-B":"±0.02","SW-B":"±0.04","SW-C":"±0.04","SUS-WPA":"±0.02","SUS-WPB":"±0.02"},"3.2":{"SWP-A":"±0.02","SWP-B":"±0.02","SW-B":"±0.04","SW-C":"±0.04","SUS-WPA":"±0.02","SUS-WPB":"±0.02"},"3.5":{"SWP-A":"±0.03","SWP-B":"±0.03","SW-B":"±0.05","SW-C":"±0.05","SUS-WPA":"±0.025","SUS-WPB":"±0.025"},"4":{"SWP-A":"±0.03","SWP-B":"±0.03","SW-B":"±0.05","SW-C":"±0.05","SUS-WPA":"±0.025","SUS-WPB":"±0.025"},"4.5":{"SWP-A":"±0.03","SWP-B":"±0.03","SW-B":"±0.05","SW-C":"±0.05","SUS-WPA":"±0.025","SUS-WPB":"±0.025"},"5":{"SWP-A":"±0.03","SWP-B":"±0.03","SW-B":"±0.05","SW-C":"±0.05","SUS-WPA":"±0.025","SUS-WPB":"±0.025"},"5.5":{"SWP-A":"±0.03","SWP-B":"±0.03","SW-B":"±0.05","SW-C":"±0.05","SUS-WPA":"±0.025","SUS-WPB":"±0.025"}},"tensileStrength":{"SUS-WPA":{"0.08":1650,"0.09":1650,"0.1":1650,"0.12":1650,"0.14":1650,"0.16":1650,"0.18":1650,"0.2":1650,"0.23":1600,"0.26":1600,"0.29":1600,"0.32":1600,"0.35":1600,"0.4":1600,"0.45":1600,"0.5":1600,"0.55":1600,"0.6":1600,"0.65":1530,"0.7":1530,"0.8":1530,"0.9":1530,"1":1530,"1.2":1450,"1.4":1450,"1.6":1400,"1.8":1400,"2":1400,"2.3":1320,"2.6":1320,"2.9":1230,"3.2":1230,"3.5":1230,"4":1230,"4.5":1100,"5":1100,"5.5":1100,"6":1100,"6.5":1000,"7":1000,"7.5":1000,"8":1000},"SUS-WPB":{"0.08":2150,"0.09":2150,"0.1":2150,"0.12":2150,"0.14":2150,"0.16":2150,"0.18":2150,"0.2":2150,"0.23":2050,"0.26":2050,"0.29":2050,"0.32":2050,"0.35":2050,"0.4":2050,"0.45":1950,"0.5":1950,"0.55":1950,"0.6":1950,"0.65":1850,"0.7":1850,"0.8":1850,"0.9":1850,"1":1850,"1.2":1750,"1.4":1750,"1.6":1650,"1.8":1650,"2":1650,"2.3":1550,"2.6":1550,"2.9":1450,"3.2":1450,"3.5":1450,"4":1450,"4.5":1350,"5":1350,"5.5":1350,"6":1350,"6.5":1270,"7":1270,"7.5":1270,"8":1270,"8.5":1130,"9":1130,"9.5":980,"10":980,"10.5":880,"11":880,"11.5":880,"12":880},"SW-B":{"0.08":2450,"0.09":2400,"0.1":2350,"0.12":2300,"0.14":2260,"0.16":2210,"0.18":2210,"0.2":2210,"0.23":2160,"0.26":2110,"0.29":2060,"0.32":2010,"0.35":2010,"0.4":1960,"0.45":1910,"0.5":1910,"0.55":1860,"0.6":1810,"0.65":1810,"0.7":1770,"0.8":1770,"0.9":1770,"1":1720,"1.2":1670,"1.4":1620,"1.6":1570,"1.8":1520,"2":1470,"2.3":1420,"2.6":1420,"2.9":1370,"3.2":1370,"3.5":1370,"4":1370,"4.5":1320,"5":1320,"5.5":1270,"6":1230,"6.5":1230,"7":1180,"7.5":1180,"8":1180,"9":1130,"9.5":1130,"10":1130,"11":1080,"11.5":1080,"12":1080,"13":1030},"SW-C":{"0.08":2790,"0.09":2750,"0.1":2700,"0.12":2650,"0.14":2600,"0.16":2550,"0.18":2500,"0.2":2500,"0.23":2450,"0.26":2400,"0.29":2350,"0.32":2300,"0.35":2300,"0.4":2260,"0.45":2210,"0.5":2210,"0.55":2160,"0.6":2110,"0.65":2110,"0.7":2060,"0.8":2010,"0.9":2010,"1":1960,"1.2":1910,"1.4":1860,"1.6":1810,"1.8":1770,"2":1720,"2.3":1670,"2.6":1670,"2.9":1620,"3.2":1570,"3.5":1570,"4":1570,"4.5":1520,"5":1520,"5.5":1470,"6":1420,"6.5":1420,"7":1370,"7.5":1370,"8":1370,"9":1320,"9.5":1320,"10":1320,"11":1270,"11.5":1270,"12":1270,"13":1230},"SWP-A":{"0.08":2890,"0.09":2840,"0.1":2790,"0.12":2750,"0.14":2700,"0.16":2650,"0.18":2600,"0.2":2600,"0.23":2550,"0.26":2500,"0.29":2450,"0.32":2400,"0.35":2400,"0.4":2350,"0.45":2300,"0.5":2300,"0.55":2260,"0.6":2210,"0.65":2210,"0.7":2160,"0.8":2110,"0.9":2110,"1":2060,"1.2":2010,"1.4":1960,"1.6":1910,"1.8":1860,"2":1810,"2.3":1770,"2.6":1770,"2.9":1720,"3.2":1670,"3.5":1670,"4":1670,"4.5":1620,"5":1620,"5.5":1570,"6":1520,"6.5":1520,"7":1470,"7.5":1470,"8":1470,"9":1420,"9.5":1420,"10":1420},"SWP-B":{"0.08":3190,"0.09":3140,"0.1":3090,"0.12":3040,"0.14":2990,"0.16":2940,"0.18":2890,"0.2":2840,"0.23":2790,"0.26":2750,"0.29":2700,"0.32":2650,"0.35":2650,"0.4":2600,"0.45":2550,"0.5":2550,"0.55":2500,"0.6":2450,"0.65":2450,"0.7":2400,"0.8":2350,"0.9":2300,"1":2260,"1.2":2210,"1.4":2160,"1.6":2110,"1.8":2060,"2":2010,"2.3":1960,"2.6":1960,"2.9":1910,"3.2":1860,"3.5":1810,"4":1810,"4.5":1770,"5":1770,"5.5":1710,"6":1670,"6.5":1670,"7":1620}},"fatigueLines":[{"label":"1000万回","y0":0.476},{"label":"100万回","y0":0.497},{"label":"10万回","y0":0.528},{"label":"5万回","y0":0.557},{"label":"4万回","y0":0.579},{"label":"3万回","y0":0.616},{"label":"2万回","y0":0.651}]};
+const GITHUB_REPO="Takahashi-232/spring_materials_api";
+const GITHUB_URL=`https://raw.githubusercontent.com/${GITHUB_REPO}/main/materials/spring_material_db.py`;
+function parseMaterialPy(src){
+  const text=src.replace(/#.*$/gm,"");
+  const start=text.indexOf("{",text.indexOf("self.materials"));
+  if(text.indexOf("self.materials")<0||start<0) throw new Error("材料データが見つかりません");
+  let depth=0,end=start;
+  for(;end<text.length;end++){ if(text[end]==="{") depth++; else if(text[end]==="}"&&--depth===0) break; }
+  const json=text.slice(start,end+1)
+    .replace(/([{,]\s*)(\d+(?:\.\d+)?)\s*:/g,'$1"$2":')
+    .replace(/,(\s*})/g,"$1");
+  return JSON.parse(json);
+}
+function toDB(src){
+  const db={materials:{},wireTolerance:{},tensileStrength:{},fatigueLines:EXCEL_DATA.fatigueLines};
+  const diam=new Set();
+  const table=(t,name)=>{
+    const e=Object.entries(t||{});
+    if(!e.length||e.some(([,v])=>!(v>0))) throw new Error(name+"の表が不正です");
+    return Object.fromEntries(e.map(([d,v])=>[String(+d),v]));
+  };
+  for(const [name,m] of Object.entries(src)){
+    if(!(m.E>0)) throw new Error(name+"の縦弾性係数が不正です");
+    db.materials[name]={E:m.E,tolGroup:name};
+    db.tensileStrength[name]=table(m.tensile_strength_min,name+" 引張強さ");
+    for(const [d,v] of Object.entries(table(m.diameter_tolerance,name+" 線径公差"))){
+      (db.wireTolerance[d]??={})[name]="±"+v;
+      if(+d>=0.1&&+d<=5.5) diam.add(+d);   // エクセルの線径リストの範囲
+    }
+  }
+  db.wireDiameters=[...diam].sort((a,b)=>a-b);
+  if(!db.wireDiameters.length) throw new Error("線径データがありません");
+  return db;
+}
+async function loadMaterialData(){
+  try{
+    // AbortSignalは一部のプレビュー画面で送れないため、時間切れはPromise.raceで判定
+    const load=fetch(GITHUB_URL,{cache:"no-cache"}).then(res=>{ if(!res.ok) throw new Error("HTTP "+res.status); return res.text(); });
+    const src=await Promise.race([load,new Promise((_,ng)=>setTimeout(()=>ng(new Error("時間切れ")),8000))]);
+    const db=toDB(parseMaterialPy(src));
+    db.note="";
+    return db;
+  }catch(e){
+    console.warn(e);
+    return {...EXCEL_DATA, offline:true, note:"⚠ 最新の材料データを読み込めないため、内蔵値で計算しています"};
+  }
+}
+
+const G0=9.80665, $=id=>document.getElementById(id), UNIT={"N·mm":1,"gf·cm":G0/100,"kgf·cm":G0*10};
+let DB, R=null, t=0.3, playing=false, last=0;
+const f=(v,n=2)=>v==null||!isFinite(v)?"—":v.toFixed(n);
+const num=(v,n=3)=>+v.toFixed(n);
+const esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+/* ===== 計算（エクセル「入力」シートの式） ===== */
+function section(dd,d,Ds,Di,E,X){   // 1条件分（dd=しまりしろ）
+  const I=Math.PI*d**4/64, D=d+Ds, TS=2*E*I*dd/D**2*(1-1/X), TL=2*E*I*dd/D**2*(X-1);
+  const c=D/d, k=(4*c*c-c-1)/(4*c*(c-1)), sb=k*E*dd*d/D**2, ts=8*TS/(Math.PI*d*d*D), tl=8*TL/(Math.PI*d*d*D);
+  return {d,Ds,Di,dd,D,TS,TL,c,k,sb,sS:sb+ts,sL:sb+tl};
+}
+function arm(o,L,Ri){               // 腕部（曲り梁）
+  const r=o.d/2, A=Math.PI*r*r, Rc=Ri+r, kap=-1+2*(Rc/r)**2*(1-Math.sqrt(1-(r/Rc)**2)), h=o.D/2;
+  if(!(L>h)) return;
+  o.sSA=o.TS/L*(L-h)/(A*Rc)*(1/kap*r/(Rc+r)+1);
+  o.sLA=o.TL/h/A+o.TL/L*(L-h)/(A*Rc)*(1/kap*r/(Rc-r)-1);
+}
+const turnsOf=(Nj,Di,d,D)=>Nj*(Di+d)/D;
+const frictionX=(mu,N)=>(2.245*mu*mu+1.683*mu+1)*Math.exp(2*Math.PI*N*mu);
+function life(s,sB){
+  if(s==null||!sB) return null;
+  if(s>sB) return {r:"NG",g:"ng",y:s/sB};
+  const y=s/sB, i=DB.fatigueLines.findIndex(l=>y<=l.y0);
+  return i<0?{r:"2万回未満",g:"ng",y}:{r:DB.fatigueLines[i].label,g:i===0?"ok":"amber",y};
+}
+const grade=sf=>sf==null?null:sf>=1.5?"ok":sf>=1.25?"amber":"ng";
+function calc(I){
+  const err=[],warn=[], m=DB.materials[I.mat], d=+I.d, E=m.E;
+  for(const [k,n] of [["Ds","軸径"],["Nj","巻数"],["mu","摩擦係数"],["L","腕の長さ"],["R","曲げ内側R"]]) if(!(I[k]>0)) err.push(n+"には0より大きい値を入力してください。");
+  if(I.mode==="D"&&!(I.Di>0)) err.push("自由状態内径には0より大きい値を入力してください。");
+  if(I.mode==="T"&&!(I.TS>0)) err.push("緩みトルクには0より大きい値を入力してください。");
+  for(const k of ["DsP","DsM","DiP","DiM"]) if(I[k]===null||I[k]<0) {err.push("公差には0以上の値を入力してください。");break;}
+  if(err.length) return {err,warn};
+  const D=I.Ds+d;
+  let dd,Di,N,X;
+  if(I.mode==="D"){
+    Di=I.Di; dd=I.Ds-Di;
+    if(!(dd>0)) return {err:[`自由状態内径は軸径（${num(I.Ds)}mm）より小さくしてください。`],warn};
+    N=turnsOf(I.Nj,Di,d,D); X=frictionX(I.mu,N);
+  }else{
+    // 緩みトルク → しまりしろ。巻数（μの効き方）がしまりしろで変わるため繰返し計算
+    const TS=I.TS*UNIT[I.unit], II=Math.PI*d**4/64; dd=0;
+    for(let i=0;i<60;i++){ N=turnsOf(I.Nj,I.Ds-dd,d,D); X=frictionX(I.mu,N); dd=D*D*TS/(2*E*II*(1-1/X)); if(!(dd<I.Ds)) break; }
+    Di=I.Ds-dd;
+    if(!(Di>0)) return {err:["この緩みトルクは大きすぎて、内径が求められません。"],warn};
+    N=turnsOf(I.Nj,Di,d,D); X=frictionX(I.mu,N);
+  }
+  const nom=section(dd,d,I.Ds,Di,E,X);
+  // 公差（エクセルと同じく、SUS以外の計算にはSW材の線径公差を使う）
+  const tg=I.mat.startsWith("SUS")?m.tolGroup:DB.materials["SW-B"]?.tolGroup??m.tolGroup;
+  const tol=parseFloat(String(DB.wireTolerance[I.d]?.[tg]??"").replace("±",""));
+  const tolD=DB.wireTolerance[I.d]?.[m.tolGroup]??"";
+  let up=null,low=null;
+  if(isFinite(tol)){
+    const a={d:d+tol,Ds:I.Ds+I.DsP,Di:Di-I.DiM}, b={d:d-tol,Ds:I.Ds-I.DsM,Di:Di+I.DiP};
+    if(a.Di>0) up=section(a.Ds-a.Di,a.d,a.Ds,a.Di,E,X);
+    if(b.d>0&&b.Ds-b.Di>0) low=section(b.Ds-b.Di,b.d,b.Ds,b.Di,E,X);
+    else warn.push("下限の条件（軸径最小・内径最大）では、しまりしろがなくなります。公差を確認してください。");
+  }else warn.push("この材質・線径の線径公差データがないため、下限・上限は計算していません。");
+  arm(nom,I.L,I.R); if(up) arm(up,I.L,I.R);
+  if(nom.sLA==null) warn.push(`腕の長さ L は、コイルの平均半径（${num(D/2)}mm）より長くしてください。腕部は計算していません。`);
+  const sB=DB.tensileStrength[I.mat][I.d]??null;
+  if(!sB) warn.push("この材質・線径の引張強さのデータがありません。");
+  for(const o of [low,nom,up]) if(o){
+    o.SfS=sB?sB/o.sS:null; o.SfL=sB?sB/o.sL:null; o.okS=sB?o.sS<=sB*.8:null; o.okL=sB?o.sL<=sB*.8:null;
+    o.lifeS=life(o.sSA,sB); o.lifeL=life(o.sLA,sB);
+  }
+  const Tat=sB?Math.PI*d*d*D/8*(sB*.75-nom.sb):null;
+  const c=nom.c, all=[low,nom,up].filter(Boolean);
+  if(!(c>=4&&c<=22)) warn.push(`ばね指数 c=${f(c,1)} が推奨範囲（4～22）外です。`);
+  if(all.some(o=>o.okS===false||o.okL===false)) warn.push("コイル部の応力が許容引張強度の80%を超える条件があります。");
+  if(all.some(o=>o.lifeL?.r==="NG"||o.lifeS?.r==="NG")) warn.push("腕の曲げ部の応力が引張強さを超える条件があります（NG）。");
+  else if(all.some(o=>o.lifeL?.g==="ng")) warn.push("腕の曲げ部の寿命が2万回未満の条件があります。");
+  return {err,warn,I,E,d,D,Di,dd,N,X,nom,low,up,sB,Tat,c,tolD,angle:(I.Nj-N)*360,h:d*I.Nj};
+}
+
+/* ===== 表示 ===== */
+function read(){
+  const v=id=>$(id).value.trim()===""?null:+$(id).value, I={};
+  for(const k of ["mat","d","mode","unit","dir"]) I[k]=$(k).value;
+  for(const k of ["Ds","DsP","DsM","mu","Nj","Di","TS","DiP","DiM","L","R"]) I[k]=v(k);
+  return I;
+}
+function fields(){ const T=$("mode").value==="T"; $("rDi").hidden=T; $("rTS").hidden=!T; $("rU").hidden=!T; }
+function update(){
+  fields(); figures();
+  const r=calc(read());
+  $("msg").innerHTML=r.err.map(s=>`<div class="e">✖ ${esc(s)}</div>`).join("")+r.warn.map(s=>`<div class="w">⚠ ${esc(s)}</div>`).join("");
+  $("out").style.display=r.err.length?"none":"";
+  if(r.err.length){R=null;return;}
+  R=r; tables(); torqueChart(); lifeChart(); frame();
+}
+const SYM={ok:"✔",amber:"△",ng:"✖"};
+const mg=(g,v)=>g==null?v:`<span class="${g}">${SYM[g]} ${v}</span>`;
+const mk=(ok,v)=>ok==null?v:mg(ok?"ok":"ng",v);
+const note=s=>`<small class="rn">${s}</small>`;
+const rows=a=>a.map(([k,v])=>`<tr><td>${k}</td><td class="v">${v}</td></tr>`).join("");
+const dg=v=>Math.abs(v)>=100?1:Math.abs(v)>=10?2:3;
+const q=v=>v==null?"—":f(v,dg(v));
+const torque=T=>`${q(T)} N·mm<br>${q(T/G0*100)} gf·cm / ${f(T/G0/10,4)} kgf·cm`;
+function tables(){
+  const r=R,n=r.nom,I=r.I, all=[r.low,n,r.up].filter(Boolean);
+  const range=k=>{const v=all.map(o=>o[k]);return `範囲 ${q(Math.min(...v))}～${q(Math.max(...v))}`;};
+  const sf=Math.min(...all.flatMap(o=>[o.SfS,o.SfL]).filter(v=>v!=null));
+  const worst=k=>all.map(o=>o[k]).filter(Boolean).sort((a,b)=>b.y-a.y)[0];
+  const lifeTile=(name,l)=>[`腕部の寿命（${name}・最も厳しい条件）`,l?`<span class="${l.g}">${l.r}</span>`:"—",l?`${SYM[l.g]} σ/σB = ${f(l.y)}`:""];
+  $("tiles").innerHTML=[
+    ["緩みトルク TS",q(n.TS)+" N·mm",range("TS")],
+    ["締りトルク TL",q(n.TL)+" N·mm",range("TL")],
+    ["コイル部の安全率（最小）",isFinite(sf)?`<span class="${grade(sf)}">${f(sf)}</span>`:"—",isFinite(sf)?`${SYM[grade(sf)]} 1.5以上（目安）`:""],
+    lifeTile("緩み",worst("lifeS")),
+    lifeTile("締り",worst("lifeL"))
+  ].map(([a,b,c])=>`<div class="tile"><span>${a}</span><b>${b}</b><em>${c}</em></div>`).join("");
+  $("res").innerHTML=rows([
+    ["緩みトルク TS",torque(n.TS)],["締りトルク TL",torque(n.TL)],
+    ["バネ自由状態内径 Di"+(I.mode==="T"?note("緩みトルクから計算"):""),f(r.Di,3)+" mm"],
+    ["ばねのしまりしろ ΔD",f(r.dd,3)+" mm"],["軸に組んだバネ平均径 D",f(r.D,3)+" mm"],
+    ["バネ取付け時の巻数 N",f(r.N)+" 巻"],["取付け時の腕部開き角度",f(r.angle)+" °"],
+    ["密着巻時のコイル部高さ h（自由状態）",f(r.h)+" mm"],
+    ["ばね指数 c＝D/d"+note("4～22（加工性を考慮）"),mk(r.c>=4&&r.c<=22,f(r.c))],
+    ["応力修正係数 k",f(n.k,3)],["Co·exp(2πNμ)",f(r.X,2)],["縦弾性係数 E",r.E+" N/mm²"],
+    ["引張強さ σB（規格最小値）",r.sB?f(r.sB,0)+" N/mm²":"—"],["σBの80%",r.sB?f(r.sB*.8,0)+" N/mm²":"—"],
+    ["破壊トルク Tat",r.Tat==null?"—":q(r.Tat)+" N·mm"]]);
+  const cs=[r.low,n,r.up], row=(label,fn)=>`<tr><td>${label}</td>${cs.map(o=>`<td>${o?fn(o):"—"}</td>`).join("")}</tr>`;
+  const life=l=>l?mg(l.g,l.r):"—";
+  $("cases").innerHTML=`<tr><th>項目</th><th>下限</th><th>基準</th><th>上限</th></tr>`
+    +row("軸径 (mm)",o=>f(o.Ds,3))+row("線径 (mm)",o=>f(o.d,3))+row("自由状態内径 (mm)",o=>f(o.Di,3))+row("しまりしろ (mm)",o=>f(o.dd,3))
+    +row("緩みトルク TS (N·mm)",o=>q(o.TS))+row("締りトルク TL (N·mm)",o=>q(o.TL))
+    +row("コイル部応力 緩み (N/mm²)"+note("σBの80%以下"),o=>mk(o.okS,f(o.sS,1)))+row("安全率"+note("1.5以上"),o=>mg(grade(o.SfS),f(o.SfS)))
+    +row("コイル部応力 締り (N/mm²)"+note("σBの80%以下"),o=>mk(o.okL,f(o.sL,1)))+row("安全率"+note("1.5以上"),o=>mg(grade(o.SfL),f(o.SfL)))
+    +row("曲げ部応力 緩み (N/mm²)",o=>o.sSA==null?"—":f(o.sSA,1))+row("繰返し回数 緩み",o=>life(o.lifeS))
+    +row("曲げ部応力 締り (N/mm²)",o=>o.sLA==null?"—":f(o.sLA,1))+row("繰返し回数 締り",o=>life(o.lifeL));
+  $("spec").innerHTML=rows([
+    ["材料の直径 DIAMETER OF MATERIAL (mm)",`φ${r.d}${r.tolD}`],
+    ["コイル内径 INSIDE DIAMETER OF COIL (mm)","φ"+num(r.Di,2)],
+    ["巻数 NUMBER OF TURNS",f(I.Nj)],
+    ["巻方向 WINDING DIRECTION",I.dir?(I.dir==="右"?"右 CW":"左 CCW"):"—"]]);
+}
+
+/* ===== SVG部品 ===== */
+const L=(x1,y1,x2,y2,c="#333",w=1,x="")=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${x}/>`;
+const T=(x,y,s,a="middle",x2="")=>`<text x="${x}" y="${y}" text-anchor="${a}" ${x2}>${s}</text>`;
+const arrow=(x,y,dx,dy,c="#333",z=8)=>`<path d="M${x} ${y}L${x-dx*z-dy*z*.4} ${y-dy*z+dx*z*.4}L${x-dx*z+dy*z*.4} ${y-dy*z-dx*z*.4}z" fill="${c}"/>`;
+const vdim=(x,y1,y2,c="#333")=>L(x,y1,x,y2,c)+arrow(x,y1,0,-1,c)+arrow(x,y2,0,1,c);
+const hdim=(x1,x2,y,c="#333")=>L(x1,y,x2,y,c)+arrow(x1,y,-1,0,c)+arrow(x2,y,1,0,c);
+const wire=(p,w,line="#34465a",fill="#dfe6ec",x="")=>`<path d="${p}" fill="none" stroke="${line}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/><path d="${p}" fill="none" stroke="${fill}" stroke-width="${Math.max(w-2.4,.8)}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
+/* 軸方向から見た腕とコイル。rp=コイル平均半径(px)、len=中心から腕先端(px)、rb=曲げ半径(px、模式)、hand=右は左右反転 */
+function armPath(cx,cy,rp,len,rb,hand){
+  const s=hand==="左"?1:-1, rv=Math.max(2,Math.min(rb,(len*len*.72-rp*rp)/(2*rp))), h=Math.sqrt(rp*rp+2*rp*rv);
+  const ox=cx-s*rv, oy=cy-h, k=rp/(rp+rv), tx=cx-s*rv*k, ty=cy-h*k;
+  return {arm:`M${cx} ${cy-len}L${cx} ${oy}A${rv} ${rv} 0 0 ${s>0?1:0} ${tx} ${ty}`,tip:[cx,cy-len]};
+}
+/* 腕（コイルの上に重ねる）。根元の線がコイルの帯を斜めに横切るので、巻方向が分かる */
+function armShape(cx,cy,rp,len,rb,hand,w){
+  const s=hand==="左"?1:-1, rv=Math.max(w*1.1,Math.min(rb,(len*len*.72-rp*rp)/(2*rp))), h=Math.sqrt(rp*rp+2*rp*rv);
+  const Ro=rp+w/2-.6, Ri=rp-w/2+.6, ri=rv-w/2, n=v=>v.toFixed(2), P=(x,y)=>`${n(x)} ${n(y)}`;
+  const ox=cx-s*rv, oy=cy-h, k=ri/(rp+rv), qx=ox+s*rv*k, qy=oy+h*k;          // 内側の曲げがコイル外周に接する点
+  const ph=Math.asin(rv/(rp+rv))+.22, p1=[cx-s*Ri*Math.sin(ph), cy-Ri*Math.cos(ph)];
+  const back=Ri*Math.sin(ph)*.55, c1=[cx+s*w/2, cy-Ro+w*.1], c2=[p1[0]+s*Math.cos(ph)*back, p1[1]-Math.sin(ph)*back];
+  const inner=`M${P(cx-s*w/2,cy-len)}L${P(cx-s*w/2,oy)}A${n(ri)} ${n(ri)} 0 0 ${s>0?1:0} ${P(qx,qy)}`;
+  const outer=`C${P(c2[0],c2[1])} ${P(c1[0],c1[1])} ${P(cx+s*w/2,oy)}L${P(cx+s*w/2,cy-len)}A${w/2} ${w/2} 0 0 ${s>0?0:1} ${P(cx-s*w/2,cy-len)}`;
+  const st='stroke="#34465a" stroke-width="1.3" stroke-linecap="round" fill="none"';
+  return `<path d="${inner}L${P(p1[0],p1[1])}${outer}Z" fill="#dfe6ec"/><path d="${inner}" ${st}/><path d="M${P(p1[0],p1[1])}${outer}" ${st}/>`;
+}
+const circle=(cx,cy,r)=>`M${cx-r} ${cy}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0`;
+const ease=u=>u*u*(3-2*u);
+/* ===== 動作図 ===== */
+function springSVG(u){
+  const r=R,I=r.I, cx=135, cy=190, rp=Math.min(68,125*(r.D/2)/I.L), s=rp/(r.D/2), len=I.L*s;
+  const ww=Math.max(7,Math.min(14,r.d*s)), rs=rp-ww/2, m=ease(Math.min(1,u/.3)), turn=Math.max(0,(u-.3)/.7)*360;
+  const hand=I.dir==="左"?"左":"右", cw=hand==="右"?1:-1, lock=$("rot").value==="L";
+  const open=r.angle%360, ang=-cw*open*m;                          // 取付けで腕が開く向き（巻き戻る向き）
+  const free=armPath(cx,cy,rp,len,(I.R+r.d/2)*s,hand);
+  const rfree=rp-7*(1-m);
+  const group=lock?cw*turn:0, shaft=cw*turn;
+  const halo='style="paint-order:stroke;stroke:#fcfcfb;stroke-width:4px"';
+  let o=`<g opacity="${.25+.75*m}"><circle cx="${cx}" cy="${cy}" r="${rs}" fill="#c9d6bc" stroke="#333"/><g transform="rotate(${shaft} ${cx} ${cy})">${L(cx,cy,cx,cy+rs-6,"#333",5,'stroke-linecap="round"')}<circle cx="${cx}" cy="${cy}" r="5" fill="#333"/></g></g>`;
+  // 取付け位置（固定の目印）と自由状態の腕
+  o+=`<path d="${free.arm}" fill="none" stroke="#898781" stroke-width="2" stroke-dasharray="4 4"/>`;
+  o+=`<g transform="rotate(${-cw*open} ${cx} ${cy})">${L(cx,cy,cx,cy-len-16,"#b45f06",2,'stroke-dasharray="6 4"')}</g>`;
+  const a=armPath(cx,cy,rfree,len,(I.R+r.d/2)*s,hand);
+  o+=`<g transform="rotate(${ang+group} ${cx} ${cy})">${wire(circle(cx,cy,rfree),ww)}${armShape(cx,cy,rfree,len,(I.R+r.d/2)*s,hand,ww)}<circle cx="${a.tip[0]}" cy="${a.tip[1]}" r="6" fill="#518222" stroke="#333"/></g>`;
+  if(turn>0){ const rr=rp+22, a0=20, a1=110, pt=g=>`${cx+cw*rr*Math.sin(g*Math.PI/180)} ${cy-rr*Math.cos(g*Math.PI/180)}`;
+    const g=a1*Math.PI/180;
+    o+=`<path d="M${pt(a0+40)}A${rr} ${rr} 0 0 ${cw>0?1:0} ${pt(a1)}" fill="none" stroke="#c4461a" stroke-width="3"/>`+arrow(cx+cw*rr*Math.sin(g)+cw*Math.cos(g)*8,cy-rr*Math.cos(g)+Math.sin(g)*8,cw*Math.cos(g),Math.sin(g),"#c4461a",12); }
+  o+=T(cx,18,"軸方向から見た図")+T(cx,312,`灰＝自由状態　橙＝取付け位置`,"middle",halo);
+  // 側面図
+  const sx=305, cwid=Math.min(110,Math.max(14,r.h*s)), n=Math.min(40,Math.max(1,Math.ceil(I.Nj))), p=cwid/n, sh=rs, top=cy-rp, bot=cy+rp;
+  o+=`<g opacity="${.25+.75*m}"><rect x="${sx-30}" y="${cy-sh}" width="175" height="${2*sh}" fill="#c9d6bc" stroke="#333"/></g>`+L(sx-45,cy,sx+160,cy,"#898781",.8,'stroke-dasharray="10 3 2 3"');
+  const vw=Math.max(3.5,Math.min(ww,p*.9));
+  for(let i=0;i<n;i++) o+=wire(`M${sx+i*p+vw/2} ${top}L${sx+i*p+vw/2+p*.5} ${bot}`,vw);
+  const tipY=cy-len*Math.cos((ang+group)*Math.PI/180);
+  o+=wire(`M${sx+vw/2} ${top}L${sx-2} ${Math.min(top,tipY)}V${tipY}`,vw)+`<circle cx="${sx-2}" cy="${tipY}" r="5" fill="#518222" stroke="#333"/>`;
+  o+=T(sx+55,18,"側面図")+hdim(sx,sx+cwid,bot+20)+T(sx+cwid/2,bot+36,`h=${f(r.h)}mm`,"middle",halo)+T(sx+60,312,`軸径 ${num(I.Ds)} mm`,"middle",halo);
+  return o;
+}
+function frame(){
+  if(!R) return;
+  const n=R.nom, lock=$("rot").value==="L";
+  $("spring").innerHTML=springSVG(t); $("pos").value=Math.round(t*1000);
+  $("live").textContent=t<.3?`軸へ取付け中 ｜ 腕の開き角 ${f(R.angle*ease(t/.3),1)}°（取付け後 ${f(R.angle,1)}°）`
+    :lock?`締り方向：ばねが軸を締め、一緒に回る ｜ 伝達できるトルク TL ${q(n.TL)} N·mm`:`緩み方向：軸だけが回り、空転する ｜ 緩みトルク TS ${q(n.TS)} N·mm`;
+}
+
+/* ===== トルクのグラフ（下限・基準・上限） ===== */
+const nice=m=>{const p=10**Math.floor(Math.log10(m/4)),u=m/4/p;return (u<=1?1:u<=2?2:u<=5?5:10)*p};
+function torqueChart(){
+  const cs=[["下限",R.low],["基準",R.nom],["上限",R.up]]; let o="";
+  const panel=(y0,key,label,col)=>{
+    const max=Math.max(...cs.map(c=>c[1]?.[key]??0)), st=nice(max*1.15), top=Math.ceil(max*1.15/st)*st, x=60,w=400,h=125, Y=v=>y0+h-v/top*h;
+    for(let v=0;v<=top+st/2;v+=st) o+=L(x,Y(v),x+w,Y(v),"#e4e3dd")+T(x-6,Y(v)+4,num(v,4),"end");
+    cs.forEach(([name,c],i)=>{ const mx=x+w*(i+.5)/3;
+      if(c){ o+=`<rect x="${mx-28}" y="${Y(c[key])}" width="56" height="${y0+h-Y(c[key])}" rx="3" fill="${col}" opacity="${i===1?1:.55}"/>`+T(mx,Y(c[key])-5,q(c[key])); }
+      else o+=T(mx,y0+h-6,"—");
+      o+=T(mx,y0+h+15,name); });
+    o+=T(x,y0-14,label,"start",'style="font-weight:700"');
+  };
+  panel(30,"TL","締りトルク TL (N·mm)","#518222"); panel(208,"TS","緩みトルク TS (N·mm)","#b45f06");
+  $("chart").innerHTML=o;
+}
+/* ===== 腕部の寿命判定図 ===== */
+function lifeChart(){
+  const items=[["基準・緩み",R.nom.lifeS],["上限・緩み",R.up?.lifeS],["基準・締り",R.nom.lifeL],["上限・締り",R.up?.lifeL]];
+  $("fatCard").style.display=R.nom.lifeL?"":"none";
+  const x=90,w=370, X=v=>x+Math.min(v,1)*w, col={ok:"#0057d9",amber:"#8a5300",ng:"#b02525"}; let o="";
+  for(let i=0;i<=5;i++){const v=i/5;o+=L(X(v),34,X(v),210,"#e4e3dd")+T(X(v),226,v.toFixed(1));}
+  items.forEach(([n,l],i)=>{ const y=50+i*42; o+=T(x-8,y+12,n,"end");
+    if(!l) return void(o+=T(x+6,y+12,"—","start"));
+    o+=`<rect x="${x}" y="${y}" width="${Math.max(1.5,X(l.y)-x)}" height="18" rx="3" fill="${col[l.g]}" opacity=".85"/>`;
+    const long=l.y>.45;
+    o+=T(long?x+6:X(l.y)+6,y+13,`${l.y>1?"▶ ":""}${f(l.y)}（${l.r}）`,"start",long?'style="fill:#fff;font-weight:700"':"");
+  });
+  const F=DB.fatigueLines;
+  F.forEach((l,i)=>o+=L(X(l.y0),34,X(l.y0),210,i===0?"#0057d9":"#555",i===0||i===F.length-1?1.8:.7,'stroke-dasharray="4 3"'));
+  o+=L(X(1),34,X(1),210,"#b02525",2)+T(X(F[0].y0)-3,28,`${F[0].label} ${F[0].y0}`,"end")+T(X(F[F.length-1].y0)+3,28,`${F[F.length-1].label} ${F[F.length-1].y0}`,"start")+T(X(1),28,"σB","end")+T(x+w/2,248,"曲げ部応力 ／ 引張強さ（σ／σB）");
+  $("fat").innerHTML=o;
+}
+
+/* ===== A4 1ページのPDF保存（外部ライブラリなし。A4・200dpiで描画して1枚の画像としてPDF化） ===== */
+const FONT='"Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,"Noto Sans JP",sans-serif';
+const lines=h=>h.split(/<br\s*\/?>/i).map(s=>{const e=document.createElement("div");e.innerHTML=s;return e.textContent.trim()});
+function tableData(id){
+  return [...$(id).rows].map(tr=>{
+    const [a,b]=tr.cells, small=a.querySelector("small"), c=a.cloneNode(true); c.querySelector("small")?.remove();
+    const mark=b.querySelector(".ok,.ng,.amber");
+    return {label:c.textContent.trim(),note:small?small.textContent:"",value:lines(b.innerHTML),
+      color:mark?(mark.classList.contains("ok")?"#0057d9":mark.classList.contains("amber")?"#8a5300":"#b02525"):"#111",head:!!a.querySelector("b")&&!b.textContent};
+  });
+}
+function inputData(){
+  const I=R.I, row=(label,v)=>({label,note:"",value:[String(v)],color:"#111"}), mm=v=>v+" mm";
+  return [row("材質",I.mat),row("線径 d",mm(I.d)),row("軸径 Ds",`${I.Ds} mm（+${I.DsP} / −${I.DsM}）`),row("摩擦係数 μ",I.mu),row("自由状態の巻数 Nj",I.Nj+" 巻"),
+    I.mode==="D"?row("自由状態内径 Di",mm(I.Di)):row("緩みトルク TS",`${I.TS} ${I.unit}`),row("内径公差",`+${I.DiP} / −${I.DiM} mm`),
+    row("巻方向",I.dir||"—"),row("中心からの腕の長さ L",mm(I.L)),row("曲げ内側R",mm(I.R))];
+}
+function wrap(g,text,w){
+  const out=[];let s="";
+  for(const ch of text){ if(s&&g.measureText(s+ch).width>w){out.push(s);s=ch;} else s+=ch; }
+  out.push(s);return out;
+}
+/* 表を描いて下端のyを返す */
+function drawTable(g,x,y,w,title,data){
+  g.fillStyle="#518222";g.fillRect(x,y,w,38);g.fillStyle="#fff";g.font="bold 23px "+FONT;g.textAlign="left";g.fillText(title,x+10,y+27);y+=38;
+  for(const r of data){
+    g.font=(r.color==="#111"?"":"bold ")+"20px "+FONT;
+    const vw=Math.max(...r.value.map(v=>g.measureText(v).width));
+    g.font="20px "+FONT; const en=g.measureText(r.label).width>w-vw-34&&r.label.match(/^(.*?) ([A-Z].*)$/);
+    if(en){r.label=en[1];r.note=en[2];}
+    const lab=wrap(g,r.label,w-vw-34);
+    const h=Math.max(lab.length*24+(r.note?20:0),r.value.length*24)+7;
+    if(r.head){g.fillStyle="#eaf3e0";g.fillRect(x,y,w,h);}
+    g.textAlign="left";g.fillStyle="#222";g.font=(r.head?"bold ":"")+"20px "+FONT;
+    lab.forEach((s,i)=>g.fillText(s,x+8,y+23+i*24));
+    if(r.note){g.fillStyle="#666";g.font="16px "+FONT;g.fillText(r.note,x+8,y+21+lab.length*24);}
+    g.textAlign="right";g.fillStyle=r.color;g.font=(r.color==="#111"?"":"bold ")+"20px "+FONT;
+    r.value.forEach((v,i)=>g.fillText(v,x+w-8,y+23+i*24));
+    y+=h;g.fillStyle="#d6d6cf";g.fillRect(x,y-1,w,1);
+  }
+  return y;
+}
+function svgImage(id){
+  const el=$(id), vb=el.viewBox.baseVal;
+  const src=`<svg xmlns="http://www.w3.org/2000/svg" width="${vb.width*3}" height="${vb.height*3}" viewBox="0 0 ${vb.width} ${vb.height}"><style>text{font-family:${FONT};font-size:12px;fill:#333}</style>${new XMLSerializer().serializeToString(el).replace(/^<svg[^>]*>|<\/svg>$/g,"")}</svg>`;
+  return new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok({i,w:vb.width,h:vb.height});i.onerror=ng;i.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(src);});
+}
+function makePdf(jpg,wpx,hpx){
+  const enc=new TextEncoder(), parts=[], off=[]; let len=0;
+  const put=x=>{const b=typeof x==="string"?enc.encode(x):x;parts.push(b);len+=b.length};
+  const obj=(n,dict,stream)=>{off[n]=len;put(`${n} 0 obj\n${dict}\n`);if(stream){put("stream\n");put(stream);put("\nendstream\n");}put("endobj\n")};
+  const W=595.28,H=841.89, content=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+  put("%PDF-1.4\n");
+  obj(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  obj(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4,`<< /Type /XObject /Subtype /Image /Width ${wpx} /Height ${hpx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`,jpg);
+  obj(5,`<< /Length ${content.length} >>`,content);
+  const x=len;
+  put("xref\n0 6\n0000000000 65535 f \n"+[1,2,3,4,5].map(n=>String(off[n]).padStart(10,"0")+" 00000 n \n").join(""));
+  put(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`);
+  return new Blob(parts,{type:"application/pdf"});
+}
+/* 下限・基準・上限の表 */
+function drawCases(g,x,y,w){
+  const trs=[...$("cases").rows], c0=w*.37, cw=(w-c0)/3;
+  g.fillStyle="#518222";g.fillRect(x,y,w,38);g.fillStyle="#fff";g.font="bold 23px "+FONT;g.textAlign="left";g.fillText("下限・基準・上限",x+10,y+27);y+=38;
+  trs.forEach((tr,i)=>{
+    const a=tr.cells[0].cloneNode(true), small=a.querySelector("small")?.textContent??""; a.querySelector("small")?.remove();
+    const h=31; if(i===0){g.fillStyle="#eaf3e0";g.fillRect(x,y,w,h);}
+    g.textAlign="left";g.fillStyle="#222";g.font="20px "+FONT;g.fillText(a.textContent,x+8,y+23);
+    if(small){const lw=g.measureText(a.textContent).width;g.fillStyle="#666";g.font="15px "+FONT;g.fillText(small,x+18+lw,y+22);}
+    for(let k=1;k<4;k++){ const td=tr.cells[k], m=td.querySelector(".ok,.ng,.amber");
+      g.textAlign="right";g.fillStyle=m?(m.classList.contains("ok")?"#0057d9":m.classList.contains("amber")?"#8a5300":"#b02525"):"#111";
+      g.font=(m||i===0?"bold ":"")+"20px "+FONT;g.fillText(td.textContent,x+c0+k*cw-8,y+23); }
+    y+=h;g.fillStyle="#d6d6cf";g.fillRect(x,y-1,w,1);
+  });
+  return y;
+}
+async function save(){
+  if(!R) return;
+  const W=1654,H=2339,M=80, cv=document.createElement("canvas");cv.width=W;cv.height=H;
+  const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,W,H);
+  const now=new Date(), p2=n=>String(n).padStart(2,"0"), day=`${now.getFullYear()}-${p2(now.getMonth()+1)}-${p2(now.getDate())}`;
+  g.fillStyle="#518222";g.fillRect(M,70,W-2*M,6);
+  g.fillStyle="#111";g.font="bold 40px "+FONT;g.textAlign="left";g.fillText("クラッチばね計算書",M,132);
+  g.font="18px "+FONT;g.textAlign="right";g.fillStyle="#555";g.fillText(`作成日 ${day}`,W-M,108);g.fillText($("src").textContent,W-M,134);
+  const cw=(W-2*M-30)/2;
+  let yl=drawTable(g,M,160,cw,"入力条件",inputData());
+  yl=drawTable(g,M,yl+16,cw,"クラッチばね要目表",tableData("spec"));
+  let y=Math.max(yl,drawTable(g,M+cw+30,160,cw,"計算結果（基準値）",tableData("res")));
+  y=drawCases(g,M,y+16,W-2*M);
+  const warns=[...document.querySelectorAll("#msg div")].map(e=>e.textContent);
+  g.textAlign="left";g.font="19px "+FONT;g.fillStyle="#8a5300";
+  for(const s of warns) for(const l of wrap(g,s,W-2*M)){y+=26;g.fillText(l,M,y);}
+  // 図（取付け状態で出力し、画面の位置は元に戻す）
+  stop(); const keep=t; t=.3; frame();
+  const figs=[["spring","取付け状態"],["chart","トルク"]]; if(R.nom.lifeL) figs.push(["fat","腕部の寿命判定"]);
+  const imgs=figs.map(([id])=>svgImage(id)); t=keep; frame();
+  const done=await Promise.all(imgs);
+  y+=20; const fw=(W-2*M-40)/3, ch=H-50-y;
+  done.forEach((d,i)=>{
+    const x=M+i*(fw+20), sc=Math.min(fw/d.w,(ch-40)/d.h);
+    g.fillStyle="#111";g.font="bold 22px "+FONT;g.textAlign="center";g.fillText(figs[i][1],x+fw/2,y+22);
+    g.drawImage(d.i,x+(fw-d.w*sc)/2,y+34,d.w*sc,d.h*sc);
+  });
+  const bin=atob(cv.toDataURL("image/jpeg",0.92).split(",")[1]), jpg=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  const a=document.createElement("a");a.href=URL.createObjectURL(makePdf(jpg,W,H));a.download=`クラッチばね計算書_${day.replace(/-/g,"")}.pdf`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+
+/* ===== 入力欄の説明図 ===== */
+const fig=(w,h,label,body)=>`<figure><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${body}</svg><figcaption>${label}</figcaption></figure>`;
+const grp=(k,s)=>`<g data-k="${k}">${s}</g>`;
+function figures(){
+  const I=read(), cl='stroke-dasharray="8 3 2 3"';
+  // ① 軸とコイル（端から見た図）
+  let o=`<circle cx="100" cy="80" r="52" fill="#c9d6bc" stroke="#333"/>`+wire(circle(100,80,60),14)+L(28,80,172,80,"#999",.7,cl)+L(100,10,100,150,"#999",.7,cl);
+  o+=grp("Ds",L(48,80,48,168,"#999",.7)+L(152,80,152,168,"#999",.7)+hdim(48,152,164)+T(176,168,"軸径 Ds","start"));
+  o+=grp("d",L(143,38,190,24,"#333",.8)+T(194,26,"線径 d","start"));
+  o+=grp("mu",L(137,117,190,126,"#333",.8)+T(194,130,"摩擦係数 μ","start"));
+  $("g1").innerHTML=fig(300,178,"軸とコイル",o);
+  // ② 自由状態のコイル
+  o="";for(let i=0;i<5;i++) o+=wire(`M${70+i*18} 40L${79+i*18} 140`,16);
+  o+=L(40,90,190,90,"#999",.7,cl);
+  o+=grp("Di",L(70,48,226,48,"#999",.7)+L(79,132,226,132,"#999",.7)+vdim(220,48,132)+T(232,94,"内径 Di","start"));
+  o+=grp("Nj",L(70,40,70,18,"#999",.7)+L(160,140,160,18,"#999",.7)+hdim(70,160,22)+T(115,16,"巻数 Nj"));
+  $("g2").innerHTML=fig(300,160,"自由状態のコイル",o);
+  // ③ 腕部
+  const a=armPath(130,170,56,140,30,I.dir==="左"?"左":"右"), s=I.dir==="左"?1:-1;
+  o=L(60,170,215,170,"#999",.7,cl)+L(130,18,130,240,"#999",.7,cl)+wire(circle(130,170,56),14)+armShape(130,170,56,140,30,I.dir==="左"?"左":"右",14);
+  o+=grp("L",L(136,30,240,30,"#999",.7)+vdim(232,30,170)+T(238,104,"L","start"));
+  const rv=30, h=Math.sqrt(56*56+2*56*rv), ox=130-s*rv, oy=170-h;
+  o+=grp("R",L(ox,oy,ox+s*(rv-7)*.8,oy+(rv-7)*.6,"#333",1.2)+arrow(ox+s*(rv-7)*.8,oy+(rv-7)*.6,s*.8,.6)+T(ox-s*10,oy-2,"R"));
+  o+=T(130,12,"荷重点");
+  $("g3").innerHTML=fig(300,244,"腕の長さと曲げ内側R",o);
+  const e=document.activeElement; if(e&&e.id) mark(e.id,true);
+}
+const mark=(id,on)=>document.querySelectorAll(`.figs g[data-k="${id}"]`).forEach(e=>e.classList.toggle("hl",on));
+
+/* ===== 操作 ===== */
+function stop(){playing=false;$("play").textContent="▶ 再生";}
+function tick(now){
+  if(!playing) return;
+  if(tick.prev) t=(t+Math.min(now-tick.prev,100)/5000)%1;
+  tick.prev=now; frame(); requestAnimationFrame(tick);
+}
+$("play").onclick=()=>{ if(playing) return stop(); playing=true; tick.prev=0; if(t>=.999||Math.abs(t-.3)<.01) t=0; $("play").textContent="■ 停止"; requestAnimationFrame(tick); };
+$("pos").oninput=e=>{stop();t=e.target.value/1000;frame();};
+$("rot").onchange=()=>{ if(t<=.3) t=.5; frame(); };
+$("save").onclick=save;
+
+loadMaterialData().then(db=>{
+  DB=db;
+  $("src").textContent=db.note; if(db.offline) $("src").className="offline";
+  $("mat").innerHTML=Object.keys(db.materials).map(k=>`<option>${esc(k)}</option>`).join("");
+  $("d").innerHTML=db.wireDiameters.map(v=>`<option>${v}</option>`).join("");
+  $("mat").value="SWP-B"; $("d").value="0.5";
+  // 入力方式・単位を切り替えるときは現在の計算値を引き継ぐ
+  $("mode").addEventListener("input",()=>{if(!R)return;$("Di").value=num(R.Di,4);$("TS").value=+(R.nom.TS/UNIT[$("unit").value]).toPrecision(4);});
+  $("unit").addEventListener("input",()=>{if(R)$("TS").value=+(R.nom.TS/UNIT[$("unit").value]).toPrecision(4);});
+  $("form").addEventListener("input",update); $("form").addEventListener("change",update);
+  $("form").addEventListener("focusin",e=>mark(e.target.id,true));
+  $("form").addEventListener("focusout",e=>mark(e.target.id,false));
+  update();
+});
+</script>
+</body>
+</html>
